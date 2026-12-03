@@ -50,7 +50,13 @@ TTS 내레이션을 자동으로 생성해 삽입한다.
 
 ## 실행 환경 준비
 
-    brew install ffmpeg
-    python3 -m venv venv
-    source venv/bin/activate
-    pip install -r requirements.txt
+아래 명령은 벤치마크에 사용한 Apple Silicon Mac에서 저장소 루트를 기준으로 실행한다.
+
+```bash
+brew install ffmpeg
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+설치 후 `ffmpeg -version`과 `python -m pip check`로 환경을 확인한다.
