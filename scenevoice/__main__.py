@@ -1,0 +1,58 @@
+"""Read Whisper JSON and emit available narration intervals."""
+
+import argparse
+import json
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+from pathlib import Path
+
+from .gaps import find_dialogue_gaps
+
+
+def read_whisper_segments(path, duration_ms):
+    with path.open(encoding="utf-8") as source:
+        transcript = json.load(source, parse_float=Decimal, parse_int=Decimal)
+    if not isinstance(transcript, dict) or not isinstance(transcript.get("segments"), list):
+        raise ValueError("Whisper JSON must contain a segments array")
+
+    duration_seconds = Decimal(duration_ms) / 1000
+    intervals = []
+    for index, segment in enumerate(transcript["segments"], start=1):
+        if not isinstance(segment, dict):
+            raise ValueError(f"segment {index} must contain numeric start and end times")
+        start, end = segment.get("start"), segment.get("end")
+        if not all(isinstance(time, Decimal) and time.is_finite() for time in (start, end)):
+            raise ValueError(f"segment {index} must contain finite numeric start and end times")
+        if end < start:
+            raise ValueError(f"segment {index} ends before it starts")
+
+        start = max(start, Decimal(0))
+        end = min(end, duration_seconds)
+        if start < end:
+            # Round outwards to keep narration clear of sub-millisecond dialogue.
+            intervals.append((
+                int((start * 1000).to_integral_value(rounding=ROUND_FLOOR)),
+                int((end * 1000).to_integral_value(rounding=ROUND_CEILING)),
+            ))
+    return intervals
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("transcript", type=Path, help="Whisper JSON file")
+    parser.add_argument("--duration-ms", required=True, type=int, help="media duration in milliseconds")
+    parser.add_argument("--minimum-gap-ms", type=int, default=1, help="minimum narration window in milliseconds")
+    args = parser.parse_args()
+
+    if args.duration_ms < 0:
+        parser.error("--duration-ms must be non-negative")
+    try:
+        dialogue = read_whisper_segments(args.transcript, args.duration_ms)
+        gaps = find_dialogue_gaps(dialogue, args.duration_ms, minimum_gap_ms=args.minimum_gap_ms)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+
+    print(json.dumps({"gaps": [{"start_ms": start, "end_ms": end} for start, end in gaps]}))
+
+
+if __name__ == "__main__":
+    main()

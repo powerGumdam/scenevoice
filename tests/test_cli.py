@@ -1,0 +1,38 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class TranscriptCommandTests(unittest.TestCase):
+    def run_command(self, transcript):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "transcript.json"
+            path.write_text(transcript, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, "-m", "scenevoice", str(path),
+                 "--duration-ms", "3000", "--minimum-gap-ms", "500"],
+                check=False, capture_output=True, text=True,
+            )
+
+    def test_converts_whisper_seconds_and_filters_short_gaps(self):
+        result = self.run_command(
+            '{"segments": [{"start": 1.2509, "end": 2.2501}, {"start": -1, "end": 0.3}]}'
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            "gaps": [{"start_ms": 300, "end_ms": 1250},
+                     {"start_ms": 2251, "end_ms": 3000}],
+        })
+
+    def test_rejects_reversed_dialogue_timestamps(self):
+        result = self.run_command('{"segments": [{"start": 1.0009, "end": 1.0001}]}')
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("segment 1 ends before it starts", result.stderr)
+
+    def test_rejects_invalid_json_and_non_numeric_timestamps(self):
+        for transcript in ("{", '{"segments": [{"start": true, "end": 1}]}'):
+            with self.subTest(transcript=transcript):
+                self.assertEqual(self.run_command(transcript).returncode, 2)

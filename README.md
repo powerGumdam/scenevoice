@@ -38,7 +38,7 @@ TTS 내레이션을 자동으로 생성해 삽입한다.
 
 - [x] 개발 환경 구성
 - [x] MLX 로컬 추론 성능 비교 ([결과](docs/benchmark.md))
-- [ ] 무음 구간 검출
+- [x] STT 대사 타임스탬프 기반 화면해설 후보 구간 계산
 - [ ] 장면 분석 및 해설 생성
 - [ ] TTS 생성 및 믹싱
 - [ ] Spring Boot 백엔드
@@ -60,3 +60,15 @@ python -m pip install -r requirements.txt
 ```
 
 설치 후 `ffmpeg -version`과 `python -m pip check`로 환경을 확인한다.
+
+## 화면해설 후보 구간 계산
+
+Whisper JSON 파일과 영상 전체 길이(밀리초)를 전달한다. 예를 들어 10초
+영상에서 최소 1.5초 길이의 후보 구간을 찾으려면 저장소 루트에서 실행한다.
+
+```bash
+python3 -m scenevoice transcript.json --duration-ms 10000 --minimum-gap-ms 1500
+```
+
+입력의 `segments` 배열에는 초 단위 숫자 `start`와 `end`가 필요하다.
+출력의 `gaps` 배열에는 각 후보의 `start_ms`와 `end_ms`가 담긴다.
