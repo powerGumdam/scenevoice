@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .captions import narration_webvtt
 from .gaps import find_dialogue_gaps
+from .media import probe_duration_ms
 
 
 def read_whisper_segments(path, duration_ms):
@@ -40,7 +41,9 @@ def read_whisper_segments(path, duration_ms):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("transcript", type=Path, help="Whisper JSON file")
-    parser.add_argument("--duration-ms", required=True, type=int, help="media duration in milliseconds")
+    duration = parser.add_mutually_exclusive_group(required=True)
+    duration.add_argument("--duration-ms", type=int, help="media duration in milliseconds")
+    duration.add_argument("--media", type=Path, help="read duration from a local media file with ffprobe")
     parser.add_argument("--minimum-gap-ms", type=int, default=1, help="minimum narration window in milliseconds")
     parser.add_argument("--dialogue-padding-ms", type=int, default=0,
                         help="reserve time on each side of dialogue")
@@ -48,12 +51,13 @@ def main():
                         help="choose JSON or WebVTT review cues")
     args = parser.parse_args()
 
-    if args.duration_ms < 0:
-        parser.error("--duration-ms must be non-negative")
     try:
-        dialogue = read_whisper_segments(args.transcript, args.duration_ms)
+        duration_ms = probe_duration_ms(args.media) if args.media is not None else args.duration_ms
+        if duration_ms < 0:
+            raise ValueError("--duration-ms must be non-negative")
+        dialogue = read_whisper_segments(args.transcript, duration_ms)
         gaps = find_dialogue_gaps(
-            dialogue, args.duration_ms,
+            dialogue, duration_ms,
             minimum_gap_ms=args.minimum_gap_ms,
             dialogue_padding_ms=args.dialogue_padding_ms,
         )
