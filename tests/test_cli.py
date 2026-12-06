@@ -7,13 +7,13 @@ from pathlib import Path
 
 
 class TranscriptCommandTests(unittest.TestCase):
-    def run_command(self, transcript):
+    def run_command(self, transcript, *extra_args):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "transcript.json"
             path.write_text(transcript, encoding="utf-8")
             return subprocess.run(
                 [sys.executable, "-m", "scenevoice", str(path),
-                 "--duration-ms", "3000", "--minimum-gap-ms", "500"],
+                 "--duration-ms", "3000", "--minimum-gap-ms", "500", *extra_args],
                 check=False, capture_output=True, text=True,
             )
 
@@ -36,3 +36,13 @@ class TranscriptCommandTests(unittest.TestCase):
         for transcript in ("{", '{"segments": [{"start": true, "end": 1}]}'):
             with self.subTest(transcript=transcript):
                 self.assertEqual(self.run_command(transcript).returncode, 2)
+
+    def test_exports_review_cues_as_webvtt(self):
+        result = self.run_command('{"segments": [{"start": 1, "end": 2}]}', "--format", "vtt")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, (
+            "WEBVTT\n\n1\n00:00:00.000 --> 00:00:01.000\n화면해설 후보 1\n\n"
+            "2\n00:00:02.000 --> 00:00:03.000\n화면해설 후보 2\n\n"
+        ))
+        empty = self.run_command('{"segments": [{"start": 0, "end": 3}]}', "--format", "vtt")
+        self.assertEqual(empty.stdout, "WEBVTT\n\n")

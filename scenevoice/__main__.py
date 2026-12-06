@@ -5,6 +5,7 @@ import json
 from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 from pathlib import Path
 
+from .captions import narration_webvtt
 from .gaps import find_dialogue_gaps
 
 
@@ -43,6 +44,8 @@ def main():
     parser.add_argument("--minimum-gap-ms", type=int, default=1, help="minimum narration window in milliseconds")
     parser.add_argument("--dialogue-padding-ms", type=int, default=0,
                         help="reserve time on each side of dialogue")
+    parser.add_argument("--format", choices=("json", "vtt"), default="json",
+                        help="choose JSON or WebVTT review cues")
     args = parser.parse_args()
 
     if args.duration_ms < 0:
@@ -57,7 +60,10 @@ def main():
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
-    print(json.dumps({"gaps": [{"start_ms": start, "end_ms": end} for start, end in gaps]}))
+    if args.format == "vtt":
+        print(narration_webvtt(gaps), end="")
+    else:
+        print(json.dumps({"gaps": [{"start_ms": start, "end_ms": end} for start, end in gaps]}))
 
 
 if __name__ == "__main__":
