@@ -32,3 +32,13 @@ class DialogueGapTests(unittest.TestCase):
             find_dialogue_gaps([], -1)
         with self.assertRaises(ValueError):
             find_dialogue_gaps([], 500, minimum_gap_ms=0)
+
+    def test_padding_reserves_time_around_dialogue_before_filtering(self):
+        self.assertEqual(
+            find_dialogue_gaps([(50, 200), (350, 450), (700, 900)], 1000,
+                               dialogue_padding_ms=100, minimum_gap_ms=40),
+            [(550, 600)],
+        )
+        self.assertEqual(find_dialogue_gaps([], 500, dialogue_padding_ms=100), [(0, 500)])
+        with self.assertRaises(ValueError):
+            find_dialogue_gaps([], 500, dialogue_padding_ms=-1)

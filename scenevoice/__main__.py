@@ -41,13 +41,19 @@ def main():
     parser.add_argument("transcript", type=Path, help="Whisper JSON file")
     parser.add_argument("--duration-ms", required=True, type=int, help="media duration in milliseconds")
     parser.add_argument("--minimum-gap-ms", type=int, default=1, help="minimum narration window in milliseconds")
+    parser.add_argument("--dialogue-padding-ms", type=int, default=0,
+                        help="reserve time on each side of dialogue")
     args = parser.parse_args()
 
     if args.duration_ms < 0:
         parser.error("--duration-ms must be non-negative")
     try:
         dialogue = read_whisper_segments(args.transcript, args.duration_ms)
-        gaps = find_dialogue_gaps(dialogue, args.duration_ms, minimum_gap_ms=args.minimum_gap_ms)
+        gaps = find_dialogue_gaps(
+            dialogue, args.duration_ms,
+            minimum_gap_ms=args.minimum_gap_ms,
+            dialogue_padding_ms=args.dialogue_padding_ms,
+        )
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

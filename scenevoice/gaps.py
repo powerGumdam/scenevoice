@@ -10,12 +10,16 @@ def find_dialogue_gaps(
     duration_ms: int,
     *,
     minimum_gap_ms: int = 1,
+    dialogue_padding_ms: int = 0,
 ) -> List[Interval]:
     """Return half-open millisecond ranges with enough room for narration."""
     if duration_ms < 0:
         raise ValueError("duration_ms must be non-negative")
     if minimum_gap_ms < 1:
         raise ValueError("minimum_gap_ms must be positive")
+
+    if dialogue_padding_ms < 0:
+        raise ValueError("dialogue_padding_ms must be non-negative")
 
     dialogue = []
     for start, end in segments:
@@ -24,7 +28,10 @@ def find_dialogue_gaps(
         start = max(0, start)
         end = min(duration_ms, end)
         if start < end:
-            dialogue.append((start, end))
+            dialogue.append((
+                max(0, start - dialogue_padding_ms),
+                min(duration_ms, end + dialogue_padding_ms),
+            ))
 
     gaps = []
     cursor = 0
