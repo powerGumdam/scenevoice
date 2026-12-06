@@ -72,3 +72,12 @@ python3 -m scenevoice transcript.json --duration-ms 10000 --minimum-gap-ms 1500
 
 입력의 `segments` 배열에는 초 단위 숫자 `start`와 `end`가 필요하다.
 출력의 `gaps` 배열에는 각 후보의 `start_ms`와 `end_ms`가 담긴다.
+
+영상 파일에서 길이를 자동으로 읽고 검수용 WebVTT 파일을 저장할 수도 있다.
+아래 예시는 각 대사 앞뒤로 250ms를 비워 두고, 남은 구간 중 1.5초
+이상인 구간만 내보낸다. 기존 출력 파일은 덮어쓰지 않는다.
+
+```bash
+python3 -m scenevoice transcript.json --media clip.mp4 --dialogue-padding-ms 250 \
+  --minimum-gap-ms 1500 --format vtt --output review.vtt
+```

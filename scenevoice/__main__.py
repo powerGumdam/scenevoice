@@ -49,6 +49,7 @@ def main():
                         help="reserve time on each side of dialogue")
     parser.add_argument("--format", choices=("json", "vtt"), default="json",
                         help="choose JSON or WebVTT review cues")
+    parser.add_argument("--output", type=Path, help="write to a new file instead of standard output")
     args = parser.parse_args()
 
     try:
@@ -61,13 +62,20 @@ def main():
             minimum_gap_ms=args.minimum_gap_ms,
             dialogue_padding_ms=args.dialogue_padding_ms,
         )
+        if args.format == "vtt":
+            output = narration_webvtt(gaps)
+        else:
+            output = json.dumps({"gaps": [
+                {"start_ms": start, "end_ms": end} for start, end in gaps
+            ]}) + "\n"
+
+        if args.output is None:
+            print(output, end="")
+        else:
+            with args.output.open("x", encoding="utf-8", newline="\n") as destination:
+                destination.write(output)
     except (OSError, ValueError) as error:
         parser.error(str(error))
-
-    if args.format == "vtt":
-        print(narration_webvtt(gaps), end="")
-    else:
-        print(json.dumps({"gaps": [{"start_ms": start, "end_ms": end} for start, end in gaps]}))
 
 
 if __name__ == "__main__":

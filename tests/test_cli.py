@@ -46,3 +46,16 @@ class TranscriptCommandTests(unittest.TestCase):
         ))
         empty = self.run_command('{"segments": [{"start": 0, "end": 3}]}', "--format", "vtt")
         self.assertEqual(empty.stdout, "WEBVTT\n\n")
+
+    def test_writes_a_new_output_file_and_preserves_an_existing_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "review.vtt"
+            args = ("--format", "vtt", "--output", str(output))
+            result = self.run_command('{"segments": []}', *args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "")
+            original = output.read_text(encoding="utf-8")
+            self.assertIn("00:00:00.000 --> 00:00:03.000", original)
+            error = self.run_command('{"segments": [{"start": 0, "end": 3}]}', *args)
+            self.assertEqual(error.returncode, 2)
+            self.assertEqual(output.read_text(encoding="utf-8"), original)
